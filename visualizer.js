@@ -50,7 +50,7 @@
 
   function WaveVisualizer(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
+    this.ctx = canvas.getContext('2d', { alpha: true });
     this.width = 360;
     this.height = 640;
     this.colors = ['#ff6b9d', '#9b6bff', '#4cc9f0'];
