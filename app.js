@@ -71,6 +71,9 @@
     introStartTime: 0,
     introBtnDelayMs: 0,
     introRevealTimer: null,
+    clockMediaTime: 0,
+    clockPerfTime: 0,
+    clockSmoothTime: 0,
     syncRafId: null,
     wakeLock: null
   };
@@ -294,7 +297,7 @@
           span.setAttribute('data-text', word);
           span.style.setProperty('--wc1', sampleThemeColor(state.themeColors, wStart));
           span.style.setProperty('--wc2', sampleThemeColor(state.themeColors, wEnd));
-          span.style.setProperty('--cr', '100%');
+          span.style.setProperty('--wp', '0%');
           el.appendChild(span);
 
           if (wIdx < tokens.length - 1) {
@@ -311,7 +314,7 @@
             end: wEnd,
             tStart: tStart,
             tEnd: tEnd,
-            lastCr: '100%'
+            lastWp: '0%'
           });
         }
       } else {
@@ -497,21 +500,21 @@
     if (hasExactWords) {
       for (var j = 0; j < words.length; j++) {
         var ww = words[j];
-        var wCr;
+        var wp;
         if (ww.tStart === null || ww.tEnd === null) {
-          wCr = '100%';
+          wp = '0%';
         } else if (time >= ww.tEnd) {
-          wCr = '0%';
+          wp = '122%';
         } else if (time <= ww.tStart) {
-          wCr = '100%';
+          wp = '0%';
         } else {
-          var span = Math.max(0.04, ww.tEnd - ww.tStart);
+          var span = Math.max(0.06, ww.tEnd - ww.tStart);
           var wFrac = (time - ww.tStart) / span;
-          wCr = ((1 - wFrac) * 100).toFixed(1) + '%';
+          wp = (wFrac * 122).toFixed(1) + '%';
         }
-        if (wCr !== ww.lastCr) {
-          ww.lastCr = wCr;
-          ww.el.style.setProperty('--cr', wCr);
+        if (wp !== ww.lastWp) {
+          ww.lastWp = wp;
+          ww.el.style.setProperty('--wp', wp);
         }
       }
       return;
@@ -529,18 +532,18 @@
     var p = Math.max(0, Math.min(1, (time - curr.t) / dur));
     for (var i = 0; i < words.length; i++) {
       var w = words[i];
-      var cr;
+      var wpFallback;
       if (p >= w.end) {
-        cr = '0%';
+        wpFallback = '122%';
       } else if (p <= w.start) {
-        cr = '100%';
+        wpFallback = '0%';
       } else {
         var frac = (p - w.start) / (w.end - w.start);
-        cr = ((1 - frac) * 100).toFixed(1) + '%';
+        wpFallback = (frac * 122).toFixed(1) + '%';
       }
-      if (cr !== w.lastCr) {
-        w.lastCr = cr;
-        w.el.style.setProperty('--cr', cr);
+      if (wpFallback !== w.lastWp) {
+        w.lastWp = wpFallback;
+        w.el.style.setProperty('--wp', wpFallback);
       }
     }
   }
@@ -592,15 +595,48 @@
     }
   }
 
+  function resetSmoothClock(time) {
+    var t = typeof time === 'number' && isFinite(time) ? time : (els.audio.currentTime || 0);
+    state.clockMediaTime = t;
+    state.clockPerfTime = performance.now();
+    state.clockSmoothTime = t;
+  }
+
+  // Smooth 60/144 FPS clock interpolated via performance.now() between coarse browser audio.currentTime ticks
+  function getSmoothAudioTime() {
+    var raw = els.audio.currentTime || 0;
+    var nowMs = performance.now();
+    if (els.audio.paused || els.audio.ended || state.isSeeking) {
+      resetSmoothClock(raw);
+      return raw;
+    }
+    if (raw !== state.clockMediaTime) {
+      if (Math.abs(raw - state.clockSmoothTime) > 0.16) {
+        state.clockSmoothTime = raw;
+      }
+      state.clockMediaTime = raw;
+      state.clockPerfTime = nowMs;
+    }
+    var rate = els.audio.playbackRate || 1;
+    var dt = Math.min(0.09, Math.max(0, (nowMs - state.clockPerfTime) * 0.001));
+    var projected = state.clockMediaTime + dt * rate;
+    if (projected >= state.clockSmoothTime) {
+      state.clockSmoothTime = state.clockSmoothTime + (projected - state.clockSmoothTime) * 0.55;
+    } else if (state.clockSmoothTime - projected > 0.08) {
+      state.clockSmoothTime = projected;
+    }
+    return state.clockSmoothTime;
+  }
+
   function syncLoop() {
     if (els.audio.paused || els.audio.ended) {
       state.syncRafId = null;
       return;
     }
     if (!state.isSeeking) {
-      var now = els.audio.currentTime;
-      updateSeekUI(now, els.audio.duration);
-      updateLyricsPosition(now, false);
+      var smoothNow = getSmoothAudioTime();
+      updateSeekUI(els.audio.currentTime, els.audio.duration);
+      updateLyricsPosition(smoothNow, false);
     }
     state.syncRafId = requestAnimationFrame(syncLoop);
   }
@@ -1202,9 +1238,14 @@
   els.audio.addEventListener('playing', function () {
     showStatus('');
     setPlayIcon('pause');
+    resetSmoothClock(els.audio.currentTime);
     visualizer.start();
     startSyncLoop();
     startHeaderCycle();
+  });
+
+  els.audio.addEventListener('seeked', function () {
+    resetSmoothClock(els.audio.currentTime);
   });
 
   els.audio.addEventListener('pause', function () {
