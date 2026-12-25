@@ -847,6 +847,46 @@
       });
   }
 
+  function renderGreetingWords(text) {
+    els.greetingText.innerHTML = '';
+    var clean = String(text || '').trim();
+    if (!clean) {
+      els.btnHeroPlay.style.setProperty('--btn-delay', '0.32s');
+      return;
+    }
+    var words = clean.split(/\s+/).filter(Boolean);
+    var totalChars = 0;
+    for (var c = 0; c < words.length; c++) {
+      totalChars += Math.max(1, words[c].length) + 1;
+    }
+    var totalDur = Math.min(1.55, Math.max(0.85, totalChars * 0.032));
+    var baseDelay = 0.30;
+    var acc = 0;
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < words.length; i++) {
+      var wLen = Math.max(1, words[i].length);
+      var wStart = acc / totalChars;
+      var wEnd = (acc + wLen) / totalChars;
+      acc += wLen + 1;
+
+      var delay = baseDelay + wStart * totalDur;
+      var dur = Math.max(0.26, (wEnd - wStart) * totalDur * 1.45);
+
+      var sp = document.createElement('span');
+      sp.className = 'greet-word';
+      sp.textContent = words[i];
+      sp.style.setProperty('--wd', delay.toFixed(2) + 's');
+      sp.style.setProperty('--wdur', dur.toFixed(2) + 's');
+      frag.appendChild(sp);
+      if (i < words.length - 1) {
+        frag.appendChild(document.createTextNode(' '));
+      }
+    }
+    els.greetingText.appendChild(frag);
+    var btnDelay = baseDelay + totalDur + 0.08;
+    els.btnHeroPlay.style.setProperty('--btn-delay', btnDelay.toFixed(2) + 's');
+  }
+
   function initTrack(track) {
     state.track = track;
     applyTheme(track.theme);
@@ -865,7 +905,7 @@
     state.headerIdx = -1;
     state.headerLastText = '';
     els.recipientName.textContent = recipient;
-    els.greetingText.textContent = track.greeting || '';
+    renderGreetingWords(track.greeting || '');
     document.title = recipient;
 
     var parsedLyrics = normalizeLyrics(track);

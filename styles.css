@@ -129,6 +129,16 @@ body {
   letter-spacing: -0.02em;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
   transition: opacity 0.24s ease;
+  animation: introFade 0.7s ease both;
+}
+
+@keyframes introFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .track-title.is-fading {
@@ -157,10 +167,35 @@ body {
   font-size: clamp(16px, 4.2vw, 19px);
   line-height: 1.5;
   color: rgba(245, 247, 255, 0.86);
+  text-wrap: balance;
 }
 
 .greeting-text:empty {
   display: none;
+}
+
+.greet-word {
+  display: inline-block;
+  opacity: 0;
+  -webkit-clip-path: inset(0 100% 0 0);
+  clip-path: inset(0 100% 0 0);
+  animation: greetWordSweep var(--wdur, 0.42s) ease-out var(--wd, 0.3s) forwards;
+}
+
+@keyframes greetWordSweep {
+  0% {
+    opacity: 0;
+    -webkit-clip-path: inset(0 100% 0 0);
+    clip-path: inset(0 100% 0 0);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    -webkit-clip-path: inset(0 0% 0 0);
+    clip-path: inset(0 0% 0 0);
+  }
 }
 
 .play-hero {
@@ -176,6 +211,19 @@ body {
   align-items: center;
   justify-content: center;
   transition: transform 0.16s ease;
+  opacity: 0;
+  animation: heroAppear 0.5s cubic-bezier(0.22, 1, 0.36, 1) var(--btn-delay, 0.45s) forwards;
+}
+
+@keyframes heroAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .play-hero:hover {
@@ -202,12 +250,22 @@ body {
   transition: background-color 0.14s ease;
 }
 
-/* Flowing gradient revealed 0.1s after page load strictly inside the button circle */
-.play-hero-core::before {
-  content: "";
+/* Expanding circle from center outward to the rim with smooth opacity ramp (no harsh blob under icon) */
+.play-hero-fill-wrap {
   position: absolute;
-  inset: -40%;
+  inset: 0;
   z-index: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.18);
+  animation: playCenterExpand 1.35s ease-in-out calc(var(--btn-delay, 0.45s) + 0.25s) forwards;
+}
+
+.play-hero-fill {
+  position: absolute;
+  inset: -45%;
   pointer-events: none;
   background: conic-gradient(
     from 0deg,
@@ -217,13 +275,10 @@ body {
     var(--c2),
     var(--c1)
   );
-  opacity: 0;
-  animation:
-    playGradReveal 0.75s ease 0.1s forwards,
-    playGradSpin 5.5s linear 0.1s infinite;
+  animation: playGradSpin 6.5s linear infinite;
 }
 
-/* Subtle dark tint keeps the gradient deep and the white Play icon crisp */
+/* Subtle dark veil over the gradient keeps colors rich and Play icon crisp */
 .play-hero-core::after {
   content: "";
   position: absolute;
@@ -231,24 +286,29 @@ body {
   z-index: 1;
   pointer-events: none;
   border-radius: 50%;
-  background: rgba(8, 10, 18, 0.24);
+  background: rgba(8, 10, 18, 0.22);
   transition: background-color 0.16s ease;
 }
 
 .play-hero:hover .play-hero-core::after {
-  background: rgba(8, 10, 18, 0.12);
+  background: rgba(8, 10, 18, 0.1);
 }
 
 .play-hero:active .play-hero-core::after {
-  background: rgba(8, 10, 18, 0.34);
+  background: rgba(8, 10, 18, 0.32);
 }
 
-@keyframes playGradReveal {
-  from {
+@keyframes playCenterExpand {
+  0% {
     opacity: 0;
+    transform: scale(0.18);
   }
-  to {
-    opacity: 0.82;
+  35% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 
@@ -263,9 +323,42 @@ body {
 
 .play-hero-icon {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: block;
-  transform: translateX(0.5px);
+  transform: translateX(0.5px) scale(1);
+  animation:
+    playSpark 0.42s ease-out calc(var(--btn-delay, 0.45s) + 0.20s) 1,
+    playHeartbeat 1.7s ease-in-out calc(var(--btn-delay, 0.45s) + 1.65s) infinite;
+}
+
+@keyframes playSpark {
+  0% {
+    transform: translateX(0.5px) scale(1);
+  }
+  45% {
+    transform: translateX(0.5px) scale(1.18);
+  }
+  100% {
+    transform: translateX(0.5px) scale(1);
+  }
+}
+
+@keyframes playHeartbeat {
+  0%, 100% {
+    transform: translateX(0.5px) scale(1);
+  }
+  12% {
+    transform: translateX(0.5px) scale(1.16);
+  }
+  24% {
+    transform: translateX(0.5px) scale(1);
+  }
+  36% {
+    transform: translateX(0.5px) scale(1.11);
+  }
+  52% {
+    transform: translateX(0.5px) scale(1);
+  }
 }
 
 /* Lyrics stage */
@@ -682,8 +775,22 @@ body {
   .ctrl-btn {
     transition: none;
   }
-  .play-hero-core::before {
+  .track-title,
+  .greet-word,
+  .play-hero {
     animation: none;
-    opacity: 0.72;
+    opacity: 1;
+    transform: none;
+    -webkit-clip-path: none;
+    clip-path: none;
+  }
+  .play-hero-fill-wrap {
+    animation: none;
+    opacity: 1;
+    transform: scale(1);
+  }
+  .play-hero-fill,
+  .play-hero-icon {
+    animation: none;
   }
 }
