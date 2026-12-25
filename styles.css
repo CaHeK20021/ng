@@ -482,7 +482,7 @@ body {
 }
 
 /* Zero filter:blur() on lyrics — only GPU-cheap opacity + transform.
-   By default only 3 lines are visible: 1 previous + active + 1 next. */
+   All timed states share the same base rgba color so .is-next -> .is-active never dips/blinks in brightness. */
 .lyric-line {
   width: 100%;
   max-width: 620px;
@@ -495,25 +495,24 @@ body {
   font-weight: 700;
   line-height: 1.32;
   letter-spacing: -0.015em;
-  color: var(--text);
+  color: rgba(245, 247, 255, 0.36);
   opacity: 0;
   pointer-events: none;
   transform: scale(0.94);
-  transition: opacity 0.55s ease, transform 0.4s ease;
+  transition: opacity 0.55s ease, transform 0.4s ease, color 0.35s ease;
   cursor: pointer;
   overflow-wrap: break-word;
   text-wrap: balance;
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 .lyric-line.is-prev {
-  opacity: 0.28;
+  opacity: 0.78;
   pointer-events: auto;
   transform: scale(0.95);
 }
 
 .lyric-line.is-next {
-  opacity: 0.34;
+  opacity: 0.94;
   pointer-events: auto;
   transform: scale(0.95);
 }
@@ -522,8 +521,6 @@ body {
   opacity: 1 !important;
   pointer-events: auto;
   transform: scale(1.03);
-  color: rgba(245, 247, 255, 0.36);
-  text-shadow: none;
 }
 
 .lyric-line.is-browse-focus {
@@ -531,6 +528,7 @@ body {
   pointer-events: auto;
   transform: scale(1.03);
   color: var(--text);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 .lyric-word {
@@ -568,6 +566,8 @@ body {
   pointer-events: auto;
   transform: none;
   cursor: default;
+  color: var(--text);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
   font-size: clamp(17px, 4.4vw, 22px);
   font-weight: 500;
 }

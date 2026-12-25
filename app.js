@@ -161,7 +161,11 @@
           return item && typeof item.t === 'number' && isFinite(item.t);
         })
         .map(function (item) {
-          return { t: item.t, text: String(item.text || '').trim() };
+          var out = { t: item.t, text: String(item.text || '').trim() };
+          if (Array.isArray(item.w) && item.w.length > 0) {
+            out.w = item.w;
+          }
+          return out;
         })
         .sort(function (a, b) {
           return a.t - b.t;
@@ -296,7 +300,19 @@
           if (wIdx < tokens.length - 1) {
             el.appendChild(document.createTextNode(' '));
           }
-          wordsMeta.push({ el: span, start: wStart, end: wEnd, lastCr: '100%' });
+          var wt = (Array.isArray(item.w) && item.w.length === tokens.length && Array.isArray(item.w[wIdx]))
+            ? item.w[wIdx]
+            : null;
+          var tStart = (wt && typeof wt[0] === 'number' && isFinite(wt[0])) ? wt[0] : null;
+          var tEnd = (wt && typeof wt[1] === 'number' && isFinite(wt[1])) ? wt[1] : null;
+          wordsMeta.push({
+            el: span,
+            start: wStart,
+            end: wEnd,
+            tStart: tStart,
+            tEnd: tEnd,
+            lastCr: '100%'
+          });
         }
       } else {
         el.textContent = item.text;
@@ -475,6 +491,32 @@
 
   function updateActiveLineFill(idx, time) {
     if (idx < 0 || !state.lyricWords[idx] || state.lyricWords[idx].length === 0) return;
+    var words = state.lyricWords[idx];
+    var hasExactWords = words[0].tStart !== null && words[0].tEnd !== null;
+
+    if (hasExactWords) {
+      for (var j = 0; j < words.length; j++) {
+        var ww = words[j];
+        var wCr;
+        if (ww.tStart === null || ww.tEnd === null) {
+          wCr = '100%';
+        } else if (time >= ww.tEnd) {
+          wCr = '0%';
+        } else if (time <= ww.tStart) {
+          wCr = '100%';
+        } else {
+          var span = Math.max(0.04, ww.tEnd - ww.tStart);
+          var wFrac = (time - ww.tStart) / span;
+          wCr = ((1 - wFrac) * 100).toFixed(1) + '%';
+        }
+        if (wCr !== ww.lastCr) {
+          ww.lastCr = wCr;
+          ww.el.style.setProperty('--cr', wCr);
+        }
+      }
+      return;
+    }
+
     var curr = state.lyrics[idx];
     var next = state.lyrics[idx + 1];
     var dur = 3.2;
@@ -485,7 +527,6 @@
     }
 
     var p = Math.max(0, Math.min(1, (time - curr.t) / dur));
-    var words = state.lyricWords[idx];
     for (var i = 0; i < words.length; i++) {
       var w = words[i];
       var cr;
