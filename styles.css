@@ -78,6 +78,8 @@ body {
   height: 100dvh;
   display: flex;
   flex-direction: column;
+  -webkit-user-select: none;
+  user-select: none;
   padding:
     max(16px, env(safe-area-inset-top))
     max(18px, env(safe-area-inset-right))
@@ -131,6 +133,10 @@ body {
 
 .track-title.is-fading {
   opacity: 0;
+}
+
+.track-title.is-tappable {
+  cursor: pointer;
 }
 
 /* Intro stage (before Play is pressed) */

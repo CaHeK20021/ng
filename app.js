@@ -612,6 +612,8 @@
     if (state.headerTimer !== null) return;
     if (!state.headerPhrases || state.headerPhrases.length === 0) return;
 
+    els.recipientName.classList.add('is-tappable');
+
     var firstDelay = Math.min(2500, state.headerIntervalMs);
     state.headerTimer = setTimeout(function () {
       if (els.audio.paused || els.audio.ended) {
@@ -631,12 +633,36 @@
     }, firstDelay);
   }
 
+  function advanceHeaderOnTap() {
+    if (els.audio.paused || els.audio.ended) return;
+    if (!state.headerPhrases || state.headerPhrases.length === 0) return;
+    // Ignore rapid spam taps while a fade transition is already in progress
+    if (state.headerFadeTimer !== null) return;
+
+    if (typeof state.headerTimer === 'number') {
+      clearTimeout(state.headerTimer);
+      clearInterval(state.headerTimer);
+    }
+
+    setHeaderText(pickNextHeaderPhrase());
+
+    if (state.headerPhrases.length > 1) {
+      state.headerTimer = setInterval(function () {
+        if (els.audio.paused || els.audio.ended || document.hidden) return;
+        setHeaderText(pickNextHeaderPhrase());
+      }, state.headerIntervalMs);
+    } else {
+      state.headerTimer = 'single';
+    }
+  }
+
   function stopHeaderCycle() {
     if (typeof state.headerTimer === 'number') {
       clearTimeout(state.headerTimer);
       clearInterval(state.headerTimer);
     }
     state.headerTimer = null;
+    els.recipientName.classList.remove('is-tappable');
     setHeaderText(state.defaultHeader);
   }
 
@@ -898,6 +924,8 @@
   els.btnRetry.addEventListener('click', function () {
     loadTrack();
   });
+
+  els.recipientName.addEventListener('click', advanceHeaderOnTap);
 
   // Seek slider (live-scrolls lyrics smoothly while dragging without hiding lines on fast scrubs)
   els.seekSlider.addEventListener('input', function () {
