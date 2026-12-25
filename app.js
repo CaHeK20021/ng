@@ -851,7 +851,7 @@
     els.greetingText.innerHTML = '';
     var clean = String(text || '').trim();
     if (!clean) {
-      els.btnHeroPlay.style.setProperty('--btn-delay', '0.32s');
+      els.btnHeroPlay.style.setProperty('--btn-delay', '0.68s');
       return;
     }
     var words = clean.split(/\s+/).filter(Boolean);
@@ -859,8 +859,8 @@
     for (var c = 0; c < words.length; c++) {
       totalChars += Math.max(1, words[c].length) + 1;
     }
-    var totalDur = Math.min(1.55, Math.max(0.85, totalChars * 0.032));
-    var baseDelay = 0.30;
+    var totalDur = Math.min(3.2, Math.max(0.85, totalChars * 0.026));
+    var baseDelay = 0.65;
     var acc = 0;
     var frag = document.createDocumentFragment();
     for (var i = 0; i < words.length; i++) {
@@ -870,13 +870,15 @@
       acc += wLen + 1;
 
       var delay = baseDelay + wStart * totalDur;
-      var dur = Math.max(0.26, (wEnd - wStart) * totalDur * 1.45);
+      var dur = Math.max(0.04, (wEnd - wStart) * totalDur);
 
       var sp = document.createElement('span');
       sp.className = 'greet-word';
       sp.textContent = words[i];
-      sp.style.setProperty('--wd', delay.toFixed(2) + 's');
-      sp.style.setProperty('--wdur', dur.toFixed(2) + 's');
+      sp.style.setProperty('--wc1', sampleThemeColor(state.themeColors, wStart));
+      sp.style.setProperty('--wc2', sampleThemeColor(state.themeColors, wEnd));
+      sp.style.setProperty('--wd', delay.toFixed(3) + 's');
+      sp.style.setProperty('--wdur', dur.toFixed(3) + 's');
       frag.appendChild(sp);
       if (i < words.length - 1) {
         frag.appendChild(document.createTextNode(' '));

@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Песня для тебя</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230d1021'/%3E%3Cpath d='M13 10.5v11l9-5.5-9-5.5z' fill='%23ffffff'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css?v=39">
+  <link rel="stylesheet" href="styles.css?v=64">
 </head>
 <body>
   <!-- Static lightweight CSS gradient glow (zero per-frame GPU cost) -->
@@ -52,13 +52,14 @@
       <div class="intro-stage" id="intro-stage">
         <p class="greeting-text" id="greeting-text"></p>
         <button type="button" class="play-hero" id="btn-hero-play" aria-label="Включить песню">
-          <span class="play-hero-core">
-            <span class="play-hero-fill-wrap" aria-hidden="true">
-              <span class="play-hero-fill"></span>
+          <span class="play-hero-mask" aria-hidden="true">
+            <span class="play-hero-disc">
+              <span class="play-hero-rim-grad"></span>
+              <span class="play-hero-inner">
+                <span class="play-hero-fill"></span>
+                <span class="play-hero-veil"></span>
+              </span>
             </span>
-            <svg class="play-hero-icon" viewBox="0 0 24 24" width="30" height="30" fill="currentColor" aria-hidden="true">
-              <path d="M7.5 4.86c0-1.15 1.24-1.87 2.24-1.29l10.6 6.14c.99.57.99 2.01 0 2.58l-10.6 6.14c-1 .58-2.24-.14-2.24-1.29V4.86z"/>
-            </svg>
           </span>
         </button>
       </div>
@@ -149,7 +150,7 @@
   <!-- preload="metadata" avoids downloading full file before user clicks Play -->
   <audio id="audio" preload="metadata" playsinline></audio>
 
-  <script src="visualizer.js?v=39"></script>
-  <script src="app.js?v=39"></script>
+  <script src="visualizer.js?v=51"></script>
+  <script src="app.js?v=64"></script>
 </body>
 </html>

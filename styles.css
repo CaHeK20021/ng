@@ -119,6 +119,8 @@ body {
   text-align: center;
   padding-top: 10px;
   flex-shrink: 0;
+  opacity: 0;
+  animation: introFade 0.3s ease 0.3s forwards;
 }
 
 .track-title {
@@ -129,7 +131,6 @@ body {
   letter-spacing: -0.02em;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
   transition: opacity 0.24s ease;
-  animation: introFade 0.7s ease both;
 }
 
 @keyframes introFade {
@@ -163,10 +164,11 @@ body {
 
 .greeting-text {
   margin: 0;
-  max-width: 420px;
-  font-size: clamp(16px, 4.2vw, 19px);
-  line-height: 1.5;
-  color: rgba(245, 247, 255, 0.86);
+  max-width: 480px;
+  font-size: clamp(19px, 5vw, 24px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 
@@ -176,20 +178,22 @@ body {
 
 .greet-word {
   display: inline-block;
+  background: linear-gradient(90deg, var(--wc1, var(--c1)), var(--wc2, var(--c3)));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
   opacity: 0;
   -webkit-clip-path: inset(0 100% 0 0);
   clip-path: inset(0 100% 0 0);
-  animation: greetWordSweep var(--wdur, 0.42s) ease-out var(--wd, 0.3s) forwards;
+  animation: greetWordSweep var(--wdur, 0.2s) linear var(--wd, 0.3s) forwards;
 }
 
 @keyframes greetWordSweep {
   0% {
-    opacity: 0;
+    opacity: 1;
     -webkit-clip-path: inset(0 100% 0 0);
     clip-path: inset(0 100% 0 0);
-  }
-  30% {
-    opacity: 1;
   }
   100% {
     opacity: 1;
@@ -206,6 +210,7 @@ body {
   padding: 0;
   border-radius: 50%;
   background: transparent;
+  color: var(--bg);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -234,33 +239,73 @@ body {
   transform: scale(0.93);
 }
 
-.play-hero-core {
-  position: relative;
-  width: 84px;
-  height: 84px;
+/* Fixed non-scaling 92px mask wrapper keeps the Play cutout full-size (38px) from frame 1 while the disc grows behind it */
+.play-hero-mask {
+  position: absolute;
+  inset: -4px;
+  z-index: 0;
+  pointer-events: none;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='384' viewBox='-24 -24 72 72' shape-rendering='geometricPrecision'%3E%3Cpath fill-rule='evenodd' fill='%23000' d='M-24 -24H48V48H-24Z M7.5 5.86c0-1.15 1.24-1.87 2.24-1.29l10.6 6.14c.99.57.99 2.01 0 2.58l-10.6 6.14c-1 .58-2.24-.14-2.24-1.29V5.86z'/%3E%3C/svg%3E");
+  -webkit-mask-position: center;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 114px 114px;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='384' viewBox='-24 -24 72 72' shape-rendering='geometricPrecision'%3E%3Cpath fill-rule='evenodd' fill='%23000' d='M-24 -24H48V48H-24Z M7.5 5.86c0-1.15 1.24-1.87 2.24-1.29l10.6 6.14c.99.57.99 2.01 0 2.58l-10.6 6.14c-1 .58-2.24-.14-2.24-1.29V5.86z'/%3E%3C/svg%3E");
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: 114px 114px;
+  animation: playCutoutBeat 1.7s ease-in-out calc(var(--btn-delay, 0.45s) + 1.35s) infinite;
+}
+
+/* 92px expanding disc grows outward from the edges of the full-size Play cutout */
+.play-hero-disc {
+  position: absolute;
+  inset: 0;
   border-radius: 50%;
   overflow: hidden;
   isolation: isolate;
-  transform: translateZ(0);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text);
-  transition: background-color 0.14s ease;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.32);
+  animation: playCenterExpand 1.35s ease-in-out var(--btn-delay, 0.45s) forwards;
 }
 
-/* Expanding circle from center outward to the rim with smooth opacity ramp (no harsh blob under icon) */
-.play-hero-fill-wrap {
+.play-hero-rim-grad {
+  position: absolute;
+  inset: -45%;
+  z-index: 0;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    var(--c1),
+    var(--c2),
+    var(--c3),
+    var(--c2),
+    var(--c1)
+  );
+  animation: playGradSpinReverse 6.5s linear infinite;
+}
+
+/* Softly feathered inner circle hides the rim while growing and settles at 65%..100% without a hard dividing line */
+.play-hero-inner {
   position: absolute;
   inset: 0;
-  z-index: 0;
+  z-index: 1;
   border-radius: 50%;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0;
-  transform: scale(0.18);
-  animation: playCenterExpand 1.35s ease-in-out calc(var(--btn-delay, 0.45s) + 0.25s) forwards;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 0%, #000 78%, transparent 90%);
+  mask-image: radial-gradient(circle at 50% 50%, #000 0%, #000 78%, transparent 90%);
+  transform: scale(1.3);
+  animation: playInnerSettle 1.35s ease-out var(--btn-delay, 0.45s) forwards;
+}
+
+@keyframes playInnerSettle {
+  0%, 65% {
+    transform: scale(1.3);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .play-hero-fill {
@@ -278,30 +323,35 @@ body {
   animation: playGradSpin 6.5s linear infinite;
 }
 
-/* Subtle dark veil over the gradient keeps colors rich and Play icon crisp */
-.play-hero-core::after {
-  content: "";
+/* Soft radial veil darkens center for white Play triangle contrast */
+.play-hero-veil {
   position: absolute;
   inset: 0;
   z-index: 1;
-  pointer-events: none;
   border-radius: 50%;
-  background: rgba(8, 10, 18, 0.22);
-  transition: background-color 0.16s ease;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(8, 10, 18, 0.36) 0%,
+    rgba(8, 10, 18, 0.24) 56%,
+    rgba(8, 10, 18, 0) 88%
+  );
+  opacity: 0.25;
+  transition: opacity 0.16s ease;
 }
 
-.play-hero:hover .play-hero-core::after {
-  background: rgba(8, 10, 18, 0.1);
+.play-hero:hover .play-hero-veil {
+  opacity: 0.05;
 }
 
-.play-hero:active .play-hero-core::after {
-  background: rgba(8, 10, 18, 0.32);
+.play-hero:active .play-hero-veil {
+  opacity: 0.5;
 }
 
 @keyframes playCenterExpand {
   0% {
     opacity: 0;
-    transform: scale(0.18);
+    transform: scale(0.32);
   }
   35% {
     opacity: 0.92;
@@ -321,43 +371,35 @@ body {
   }
 }
 
-.play-hero-icon {
-  position: relative;
-  z-index: 3;
-  display: block;
-  transform: translateX(0.5px) scale(1);
-  animation:
-    playSpark 0.42s ease-out calc(var(--btn-delay, 0.45s) + 0.20s) 1,
-    playHeartbeat 1.7s ease-in-out calc(var(--btn-delay, 0.45s) + 1.65s) infinite;
-}
-
-@keyframes playSpark {
-  0% {
-    transform: translateX(0.5px) scale(1);
+@keyframes playGradSpinReverse {
+  from {
+    transform: rotate(360deg);
   }
-  45% {
-    transform: translateX(0.5px) scale(1.18);
-  }
-  100% {
-    transform: translateX(0.5px) scale(1);
+  to {
+    transform: rotate(0deg);
   }
 }
 
-@keyframes playHeartbeat {
+@keyframes playCutoutBeat {
   0%, 100% {
-    transform: translateX(0.5px) scale(1);
+    -webkit-mask-size: 114px 114px;
+    mask-size: 114px 114px;
   }
   12% {
-    transform: translateX(0.5px) scale(1.16);
+    -webkit-mask-size: 132px 132px;
+    mask-size: 132px 132px;
   }
   24% {
-    transform: translateX(0.5px) scale(1);
+    -webkit-mask-size: 114px 114px;
+    mask-size: 114px 114px;
   }
   36% {
-    transform: translateX(0.5px) scale(1.11);
+    -webkit-mask-size: 126px 126px;
+    mask-size: 126px 126px;
   }
   52% {
-    transform: translateX(0.5px) scale(1);
+    -webkit-mask-size: 114px 114px;
+    mask-size: 114px 114px;
   }
 }
 
@@ -601,6 +643,7 @@ body {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
+  color: var(--bg);
   cursor: pointer;
 }
 
@@ -775,7 +818,7 @@ body {
   .ctrl-btn {
     transition: none;
   }
-  .track-title,
+  .player-header,
   .greet-word,
   .play-hero {
     animation: none;
@@ -784,13 +827,15 @@ body {
     -webkit-clip-path: none;
     clip-path: none;
   }
-  .play-hero-fill-wrap {
+  .play-hero-disc,
+  .play-hero-inner {
     animation: none;
     opacity: 1;
     transform: scale(1);
   }
-  .play-hero-fill,
-  .play-hero-icon {
+  .play-hero-mask,
+  .play-hero-rim-grad,
+  .play-hero-fill {
     animation: none;
   }
 }
