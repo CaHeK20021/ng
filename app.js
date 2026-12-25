@@ -538,9 +538,11 @@
       state.syncRafId = null;
       return;
     }
-    var now = els.audio.currentTime;
-    updateSeekUI(now, els.audio.duration);
-    updateLyricsPosition(now, false);
+    if (!state.isSeeking) {
+      var now = els.audio.currentTime;
+      updateSeekUI(now, els.audio.duration);
+      updateLyricsPosition(now, false);
+    }
     state.syncRafId = requestAnimationFrame(syncLoop);
   }
 
@@ -587,8 +589,8 @@
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: track.title || 'Песня для тебя',
-        artist: track.artist || track.recipient || '',
-        album: 'С Новым годом!'
+        artist: track.artist || '',
+        album: ''
       });
       navigator.mediaSession.setActionHandler('play', function () {
         startPlayback();
@@ -793,7 +795,7 @@
     loadTrack();
   });
 
-  // Seek slider
+  // Seek slider (live-scrolls lyrics smoothly while dragging)
   els.seekSlider.addEventListener('input', function () {
     state.isSeeking = true;
     var val = parseFloat(els.seekSlider.value) || 0;
@@ -802,6 +804,8 @@
     if (dur > 0) {
       els.seekFill.style.width = Math.min(100, (val / dur) * 100) + '%';
     }
+    exitPausedBrowse(val);
+    updateLyricsPosition(val, false);
   });
 
   els.seekSlider.addEventListener('change', function () {
