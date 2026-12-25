@@ -113,25 +113,11 @@ body {
 }
 
 .recipient-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
   font-size: 13px;
   font-weight: 500;
-  letter-spacing: 0.02em;
-  color: var(--text);
-  margin-bottom: 12px;
-}
-
-.pill-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--c1), var(--c3));
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  margin-bottom: 8px;
 }
 
 .track-title {
@@ -265,7 +251,8 @@ body {
   text-align: center;
 }
 
-/* Zero filter:blur() on lyrics — only GPU-cheap opacity + transform */
+/* Zero filter:blur() on lyrics — only GPU-cheap opacity + transform.
+   By default only 3 lines are visible: 1 previous + active + 1 next. */
 .lyric-line {
   width: 100%;
   max-width: 540px;
@@ -279,37 +266,45 @@ body {
   line-height: 1.32;
   letter-spacing: -0.015em;
   color: var(--text);
-  opacity: 0.28;
-  transform: scale(0.95);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.94);
   transition: opacity 0.28s ease, transform 0.28s ease;
   cursor: pointer;
   overflow-wrap: break-word;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
-.lyric-line.is-past {
-  opacity: 0.22;
+.lyrics-scroll.is-browsing .lyric-line:not(.is-instrumental) {
+  opacity: 0.26;
+  pointer-events: auto;
+}
+
+.lyric-line.is-prev {
+  opacity: 0.28;
+  pointer-events: auto;
+  transform: scale(0.95);
+}
+
+.lyric-line.is-next {
+  opacity: 0.34;
+  pointer-events: auto;
+  transform: scale(0.95);
 }
 
 .lyric-line.is-active {
-  opacity: 1;
+  opacity: 1 !important;
+  pointer-events: auto;
   transform: scale(1.03);
 }
 
 .lyric-line.is-instrumental {
-  font-size: 20px;
-  letter-spacing: 0.35em;
-  padding-left: 0.35em;
-  opacity: 0.2;
-}
-
-.lyric-line.is-instrumental.is-active {
-  opacity: 0.85;
-  transform: scale(1);
+  display: none;
 }
 
 .lyric-line.is-static {
   opacity: 0.88;
+  pointer-events: auto;
   transform: none;
   cursor: default;
   font-size: clamp(17px, 4.4vw, 22px);

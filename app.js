@@ -207,8 +207,9 @@
       el.className = 'lyric-line';
       if (isInstrumental) {
         el.classList.add('is-instrumental');
-        el.textContent = '• • •';
-        el.setAttribute('aria-label', 'Проигрыш');
+        el.textContent = '';
+        el.setAttribute('aria-hidden', 'true');
+        el.tabIndex = -1;
       } else {
         el.textContent = item.text;
       }
@@ -235,6 +236,7 @@
 
     els.audio.currentTime = Math.max(0, targetTime + 0.01);
     state.userScrollUntil = 0;
+    els.lyricsScroll.classList.remove('is-browsing');
     updateLyricsPosition(els.audio.currentTime, true);
     if (els.audio.paused) {
       startPlayback();
@@ -258,16 +260,49 @@
     return ans;
   }
 
+  function findNeighborTextIndex(startIdx, step) {
+    var i = startIdx + step;
+    while (i >= 0 && i < state.lyrics.length) {
+      if (state.lyrics[i].text !== '') return i;
+      i += step;
+    }
+    return -1;
+  }
+
   function scrollToLyric(idx, instant) {
     var node = state.lyricNodes[idx];
     if (!node) return;
     var container = els.lyricsScroll;
     var targetTop =
-      node.offsetTop - container.clientHeight * 0.5 + node.clientHeight * 0.5;
+      node.offsetTop - container.clientHeight * 0.42 + node.clientHeight * 0.5;
     container.scrollTo({
       top: Math.max(0, targetTop),
       behavior: instant ? 'auto' : 'smooth'
     });
+  }
+
+  function applyVisibleWindow(idx) {
+    var isCurrentEmpty = idx >= 0 && state.lyrics[idx] && state.lyrics[idx].text === '';
+    var prevIdx = -1;
+    var nextIdx = -1;
+
+    if (idx === -1) {
+      // Before first timed line: subtly preview the very first text line
+      nextIdx = findNeighborTextIndex(-1, 1);
+    } else if (isCurrentEmpty) {
+      // Instrumental pause: keep screen clean over the wave, subtly show upcoming line
+      nextIdx = findNeighborTextIndex(idx, 1);
+    } else {
+      prevIdx = findNeighborTextIndex(idx, -1);
+      nextIdx = findNeighborTextIndex(idx, 1);
+    }
+
+    for (var i = 0; i < state.lyricNodes.length; i++) {
+      var n = state.lyricNodes[i];
+      n.classList.toggle('is-active', !isCurrentEmpty && i === idx);
+      n.classList.toggle('is-prev', i === prevIdx);
+      n.classList.toggle('is-next', i === nextIdx);
+    }
   }
 
   function updateLyricsPosition(time, forceScroll) {
@@ -276,13 +311,12 @@
     var idx = findActiveLyricIndex(time);
     if (idx !== state.activeIndex) {
       state.activeIndex = idx;
-      for (var i = 0; i < state.lyricNodes.length; i++) {
-        var n = state.lyricNodes[i];
-        n.classList.toggle('is-active', i === idx);
-        n.classList.toggle('is-past', idx >= 0 && i < idx);
-      }
-      if (idx >= 0 && (forceScroll || Date.now() >= state.userScrollUntil)) {
-        scrollToLyric(idx, false);
+      applyVisibleWindow(idx);
+      var scrollIdx = idx >= 0 && state.lyrics[idx].text !== ''
+        ? idx
+        : findNeighborTextIndex(idx, 1);
+      if (scrollIdx >= 0 && (forceScroll || Date.now() >= state.userScrollUntil)) {
+        scrollToLyric(scrollIdx, false);
       }
     } else if (forceScroll && idx >= 0) {
       scrollToLyric(idx, false);
@@ -383,7 +417,9 @@
     els.lyricsStage.classList.remove('hidden');
     els.playerControls.classList.remove('hidden');
     if (state.isTimedLyrics && state.lyrics.length > 0) {
-      scrollToLyric(0, true);
+      applyVisibleWindow(-1);
+      var firstText = findNeighborTextIndex(-1, 1);
+      scrollToLyric(firstText >= 0 ? firstText : 0, true);
     }
   }
 
@@ -492,7 +528,7 @@
     state.track = track;
     applyTheme(track.theme);
 
-    var recipient = track.recipient ? 'Для ' + track.recipient : 'Для тебя';
+    var recipient = track.recipient ? 'Песня для ' + track.recipient : 'Песня для тебя';
     els.recipientName.textContent = recipient;
     els.trackTitle.textContent = track.title || 'Песня для тебя';
     els.trackArtist.textContent = track.artist || '';
@@ -577,9 +613,15 @@
     updateLyricsPosition(val, true);
   });
 
-  // Pause auto-scroll briefly when user manually scrolls lyrics
+  // Pause auto-scroll briefly and reveal surrounding lines when user manually scrolls
+  var browseTimer = null;
   function markManualScroll() {
     state.userScrollUntil = Date.now() + 3500;
+    els.lyricsScroll.classList.add('is-browsing');
+    clearTimeout(browseTimer);
+    browseTimer = setTimeout(function () {
+      els.lyricsScroll.classList.remove('is-browsing');
+    }, 3500);
   }
   els.lyricsScroll.addEventListener('touchstart', markManualScroll, { passive: true });
   els.lyricsScroll.addEventListener('wheel', markManualScroll, { passive: true });
