@@ -1362,6 +1362,6 @@
     "Пусть 2027 будет твоим годом"
   ],
   "headerInterval": 7,
-  "headerOrder": "sequential",
+  "headerOrder": "random",
   "allowDownload": true
 }
