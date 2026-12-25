@@ -161,40 +161,44 @@ body {
 
 .play-hero {
   position: relative;
-  width: 96px;
-  height: 96px;
+  width: 84px;
+  height: 84px;
   border: none;
   padding: 0;
   border-radius: 50%;
   background: transparent;
   cursor: pointer;
-  display: grid;
-  place-items: center;
-  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   transition: transform 0.16s ease;
+}
+
+.play-hero:hover {
+  transform: scale(1.06);
 }
 
 .play-hero:active {
   transform: scale(0.93);
 }
 
-.play-hero-ring {
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 1.5px solid rgba(255, 255, 255, 0.28);
-  pointer-events: none;
-}
-
 .play-hero-core {
   width: 84px;
   height: 84px;
   border-radius: 50%;
-  display: grid;
-  place-items: center;
-  padding-left: 4px;
-  background: linear-gradient(135deg, var(--c1), var(--c2), var(--c3));
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #0a0c16;
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.55),
+    0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.play-hero-icon {
+  display: block;
+  transform: translateX(2px);
 }
 
 .play-hint {
@@ -493,8 +497,22 @@ body {
 .ctrl-btn-main {
   width: 54px;
   height: 54px;
-  background: linear-gradient(135deg, var(--c1), var(--c2), var(--c3));
-  color: #ffffff;
+  background: #ffffff;
+  color: #0a0c16;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+}
+
+.ctrl-btn-main:active {
+  background: #e6ebf5;
+}
+
+.ctrl-btn-main #icon-play {
+  transform: translateX(1.5px);
+}
+
+.ctrl-btn-main .mini-spinner {
+  border-color: rgba(10, 12, 22, 0.22);
+  border-top-color: #0a0c16;
 }
 
 /* Empty / Error card */
