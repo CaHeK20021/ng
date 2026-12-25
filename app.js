@@ -56,6 +56,15 @@
     previewNextIdx: -1,
     browseIdx: -1,
     lastScrolledIdx: -1,
+    defaultHeader: 'Песня для тебя',
+    headerPhrases: [],
+    headerIntervalMs: 7000,
+    headerOrder: 'sequential',
+    headerQueue: [],
+    headerIdx: -1,
+    headerLastText: '',
+    headerTimer: null,
+    headerFadeTimer: null,
     syncRafId: null,
     wakeLock: null
   };
@@ -384,8 +393,9 @@
       nextIdx = computeUpcomingIdx(idx, time);
       state.previewNextIdx = nextIdx;
     } else {
-      prevIdx = findNeighborTextIndex(idx, -1);
-      nextIdx = findNeighborTextIndex(idx, 1);
+      // Do not show lines across an instrumental pause (empty entry) before or after the current line
+      prevIdx = (idx > 0 && state.lyrics[idx - 1].text !== '') ? idx - 1 : -1;
+      nextIdx = (idx + 1 < state.lyrics.length && state.lyrics[idx + 1].text !== '') ? idx + 1 : -1;
       state.previewNextIdx = -1;
     }
 
@@ -497,19 +507,21 @@
     if (idx !== state.activeIndex) {
       state.activeIndex = idx;
       applyVisibleWindow(idx, time);
-      var scrollIdx = idx >= 0 && !isCurrentEmpty
-        ? idx
-        : findNeighborTextIndex(idx, 1);
-      if (scrollIdx >= 0) {
-        scrollToLyric(scrollIdx, false);
+      // Do NOT yank the list away when entering an instrumental pause — let the previous line fade out in place.
+      // Only scroll when an actual lyric line is active or when the upcoming line is within the 0.5s reveal window.
+      if (idx >= 0 && !isCurrentEmpty) {
+        scrollToLyric(idx, false);
+      } else if (state.previewNextIdx >= 0) {
+        scrollToLyric(state.previewNextIdx, false);
       }
     } else if (idx === -1 || isCurrentEmpty) {
       var upcoming = computeUpcomingIdx(idx, time);
       if (upcoming !== state.previewNextIdx) {
-        applyVisibleWindow(idx, time);
         if (upcoming >= 0) {
-          scrollToLyric(upcoming, false);
+          // Position silently before fading in the upcoming line so it appears cleanly in center
+          scrollToLyric(upcoming, true);
         }
+        applyVisibleWindow(idx, time);
       }
     } else if (forceScroll && idx >= 0) {
       scrollToLyric(idx, false);
@@ -544,6 +556,75 @@
       updateLyricsPosition(now, false);
     }
     state.syncRafId = requestAnimationFrame(syncLoop);
+  }
+
+  function setHeaderText(text) {
+    if (!els.recipientName || els.recipientName.textContent === text) return;
+    clearTimeout(state.headerFadeTimer);
+    els.recipientName.classList.add('is-fading');
+    state.headerFadeTimer = setTimeout(function () {
+      els.recipientName.textContent = text;
+      els.recipientName.classList.remove('is-fading');
+    }, 340);
+  }
+
+  function pickNextHeaderPhrase() {
+    var list = state.headerPhrases;
+    if (!list || list.length === 0) return state.defaultHeader;
+    if (list.length === 1) return list[0];
+
+    if (state.headerOrder === 'random') {
+      if (state.headerQueue.length === 0) {
+        state.headerQueue = list.slice();
+        // Fisher-Yates shuffle
+        for (var i = state.headerQueue.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var tmp = state.headerQueue[i];
+          state.headerQueue[i] = state.headerQueue[j];
+          state.headerQueue[j] = tmp;
+        }
+        // Avoid repeating the same phrase back-to-back across deck reshuffles
+        if (state.headerQueue[0] === state.headerLastText && state.headerQueue.length > 1) {
+          var swap = state.headerQueue[0];
+          state.headerQueue[0] = state.headerQueue[1];
+          state.headerQueue[1] = swap;
+        }
+      }
+      var picked = state.headerQueue.shift();
+      state.headerLastText = picked;
+      return picked;
+    }
+
+    state.headerIdx = (state.headerIdx + 1) % list.length;
+    state.headerLastText = list[state.headerIdx];
+    return list[state.headerIdx];
+  }
+
+  function startHeaderCycle() {
+    clearInterval(state.headerTimer);
+    clearTimeout(state.headerTimer);
+    state.headerTimer = null;
+    if (!state.headerPhrases || state.headerPhrases.length === 0) return;
+
+    var firstDelay = Math.min(2500, state.headerIntervalMs);
+    state.headerTimer = setTimeout(function () {
+      if (els.audio.paused || els.audio.ended) return;
+      setHeaderText(pickNextHeaderPhrase());
+
+      if (state.headerPhrases.length > 1) {
+        state.headerTimer = setInterval(function () {
+          if (els.audio.paused || els.audio.ended || document.hidden) return;
+          setHeaderText(pickNextHeaderPhrase());
+        }, state.headerIntervalMs);
+      }
+    }, firstDelay);
+  }
+
+  function stopHeaderCycle() {
+    clearTimeout(state.headerTimer);
+    clearInterval(state.headerTimer);
+    state.headerTimer = null;
+    setHeaderText(state.defaultHeader);
   }
 
   function startSyncLoop() {
@@ -731,6 +812,18 @@
     applyTheme(track.theme);
 
     var recipient = track.recipient ? 'Песня для ' + track.recipient : 'Песня для тебя';
+    state.defaultHeader = recipient;
+    state.headerPhrases = Array.isArray(track.headerPhrases)
+      ? track.headerPhrases.map(function (s) { return String(s || '').trim(); }).filter(Boolean)
+      : [];
+    var intervalSec = (typeof track.headerInterval === 'number' && isFinite(track.headerInterval))
+      ? Math.max(2, Math.min(60, track.headerInterval))
+      : 7;
+    state.headerIntervalMs = Math.round(intervalSec * 1000);
+    state.headerOrder = track.headerOrder === 'random' ? 'random' : 'sequential';
+    state.headerQueue = [];
+    state.headerIdx = -1;
+    state.headerLastText = '';
     els.recipientName.textContent = recipient;
     els.greetingText.textContent = track.greeting || '';
     document.title = recipient;
@@ -885,6 +978,7 @@
     setPlayIcon('pause');
     visualizer.start();
     startSyncLoop();
+    startHeaderCycle();
   });
 
   els.audio.addEventListener('pause', function () {
@@ -892,6 +986,7 @@
       setPlayIcon('play');
       visualizer.pause();
       stopSyncLoop();
+      stopHeaderCycle();
       releaseWakeLock();
     }
   });
@@ -900,6 +995,7 @@
     setPlayIcon('play');
     visualizer.pause();
     stopSyncLoop();
+    stopHeaderCycle();
     releaseWakeLock();
   });
 

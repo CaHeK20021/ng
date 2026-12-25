@@ -126,6 +126,11 @@ body {
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.35s ease;
+}
+
+.track-title.is-fading {
+  opacity: 0;
 }
 
 /* Intro stage (before Play is pressed) */
@@ -137,7 +142,7 @@ body {
   justify-content: center;
   gap: 24px;
   text-align: center;
-  padding: 12px 8px;
+  padding: 12px 8px 56px;
 }
 
 .greeting-text {
@@ -197,7 +202,7 @@ body {
 
 .play-hero-icon {
   display: block;
-  transform: translateX(2px);
+  transform: translateX(0.5px);
 }
 
 /* Lyrics stage */
@@ -275,7 +280,7 @@ body {
   opacity: 0;
   pointer-events: none;
   transform: scale(0.94);
-  transition: opacity 0.32s ease, transform 0.32s ease;
+  transition: opacity 0.55s ease, transform 0.4s ease;
   cursor: pointer;
   overflow-wrap: break-word;
   text-wrap: balance;
@@ -314,7 +319,8 @@ body {
   display: inline-block;
 }
 
-.lyric-line.is-active .lyric-word::after {
+/* Always present on word spans, faded via opacity so gradient never snaps off abruptly during pauses */
+.lyric-word::after {
   content: attr(data-text);
   position: absolute;
   inset: 0;
@@ -326,6 +332,12 @@ body {
   -webkit-text-fill-color: transparent;
   -webkit-clip-path: inset(0 var(--cr, 100%) 0 0);
   clip-path: inset(0 var(--cr, 100%) 0 0);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.lyric-line.is-active .lyric-word::after {
+  opacity: 1;
 }
 
 .lyric-line.is-instrumental {
@@ -503,10 +515,6 @@ body {
 .ctrl-btn:active {
   transform: scale(0.92);
   background: rgba(255, 255, 255, 0.16);
-}
-
-.ctrl-btn-main #icon-play {
-  transform: translateX(1.5px);
 }
 
 /* Empty / Error card */
