@@ -28,6 +28,7 @@
     timeCurrent: document.getElementById('time-current'),
     timeDuration: document.getElementById('time-duration'),
 
+    btnRepeat: document.getElementById('btn-repeat'),
     btnBack: document.getElementById('btn-back'),
     btnToggle: document.getElementById('btn-toggle'),
     btnForward: document.getElementById('btn-forward'),
@@ -912,6 +913,14 @@
       pausePlayback();
     }
   });
+
+  if (els.btnRepeat) {
+    els.btnRepeat.addEventListener('click', function () {
+      els.audio.loop = !els.audio.loop;
+      els.btnRepeat.classList.toggle('is-active', els.audio.loop);
+      els.btnRepeat.setAttribute('aria-pressed', els.audio.loop ? 'true' : 'false');
+    });
+  }
 
   els.btnBack.addEventListener('click', function () {
     seekBy(-10);
