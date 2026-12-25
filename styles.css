@@ -126,7 +126,7 @@ body {
   line-height: 1.2;
   letter-spacing: -0.02em;
   text-shadow: 0 2px 14px rgba(0, 0, 0, 0.45);
-  transition: opacity 0.35s ease;
+  transition: opacity 0.24s ease;
 }
 
 .track-title.is-fading {

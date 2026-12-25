@@ -559,13 +559,20 @@
   }
 
   function setHeaderText(text) {
-    if (!els.recipientName || els.recipientName.textContent === text) return;
+    if (!els.recipientName) return;
+    // Always cancel any pending fade first to prevent race conditions on rapid Play/Pause
     clearTimeout(state.headerFadeTimer);
+    state.headerFadeTimer = null;
+    if (els.recipientName.textContent === text) {
+      els.recipientName.classList.remove('is-fading');
+      return;
+    }
     els.recipientName.classList.add('is-fading');
     state.headerFadeTimer = setTimeout(function () {
+      state.headerFadeTimer = null;
       els.recipientName.textContent = text;
       els.recipientName.classList.remove('is-fading');
-    }, 340);
+    }, 240);
   }
 
   function pickNextHeaderPhrase() {
@@ -601,14 +608,16 @@
   }
 
   function startHeaderCycle() {
-    clearInterval(state.headerTimer);
-    clearTimeout(state.headerTimer);
-    state.headerTimer = null;
+    // Do not reset an already-running cycle when 'playing' re-fires after seek/buffering
+    if (state.headerTimer !== null) return;
     if (!state.headerPhrases || state.headerPhrases.length === 0) return;
 
     var firstDelay = Math.min(2500, state.headerIntervalMs);
     state.headerTimer = setTimeout(function () {
-      if (els.audio.paused || els.audio.ended) return;
+      if (els.audio.paused || els.audio.ended) {
+        state.headerTimer = null;
+        return;
+      }
       setHeaderText(pickNextHeaderPhrase());
 
       if (state.headerPhrases.length > 1) {
@@ -616,13 +625,17 @@
           if (els.audio.paused || els.audio.ended || document.hidden) return;
           setHeaderText(pickNextHeaderPhrase());
         }, state.headerIntervalMs);
+      } else {
+        state.headerTimer = 'single';
       }
     }, firstDelay);
   }
 
   function stopHeaderCycle() {
-    clearTimeout(state.headerTimer);
-    clearInterval(state.headerTimer);
+    if (typeof state.headerTimer === 'number') {
+      clearTimeout(state.headerTimer);
+      clearInterval(state.headerTimer);
+    }
     state.headerTimer = null;
     setHeaderText(state.defaultHeader);
   }
