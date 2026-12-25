@@ -71,6 +71,7 @@
     introStartTime: 0,
     introBtnDelayMs: 0,
     introRevealTimer: null,
+    returnIntroTimer: null,
     clockMediaTime: 0,
     clockPerfTime: 0,
     clockSmoothTime: 0,
@@ -812,7 +813,62 @@
     }
   }
 
+  function cancelReturnToIntro() {
+    if (state.returnIntroTimer !== null) {
+      clearTimeout(state.returnIntroTimer);
+      state.returnIntroTimer = null;
+    }
+    els.playerControls.classList.remove('is-leaving');
+  }
+
+  function resetAllWordFills() {
+    for (var i = 0; i < state.lyricWords.length; i++) {
+      var words = state.lyricWords[i];
+      for (var j = 0; j < words.length; j++) {
+        if (words[j].lastWp !== '0%') {
+          words[j].lastWp = '0%';
+          words[j].el.style.setProperty('--wp', '0%');
+        }
+      }
+    }
+  }
+
+  function returnToIntroView() {
+    if (!state.started || state.returnIntroTimer !== null) return;
+    els.playerControls.classList.remove('is-revealing');
+    els.playerControls.classList.add('is-leaving');
+
+    state.returnIntroTimer = setTimeout(function () {
+      state.returnIntroTimer = null;
+      els.playerControls.classList.remove('is-leaving');
+      els.playerControls.classList.add('hidden');
+      els.lyricsStage.classList.add('hidden');
+
+      state.started = false;
+      state.activeIndex = -1;
+      state.previewNextIdx = -1;
+      state.browseIdx = -1;
+      resetAllWordFills();
+
+      try {
+        els.audio.currentTime = 0;
+      } catch (_) {
+        // Ignore if audio is not seekable
+      }
+      resetSmoothClock(0);
+      updateSeekUI(0, els.audio.duration);
+
+      // Replay the exact same intro choreography as page load (greeting sweep -> Play button bloom)
+      els.introStage.classList.remove('hidden');
+      els.btnHeroPlay.classList.add('is-reset');
+      void els.btnHeroPlay.offsetWidth;
+      renderGreetingWords((state.track && state.track.greeting) || '', 0.15);
+      els.btnHeroPlay.classList.remove('is-reset');
+    }, 380);
+  }
+
   function enterPlayingView() {
+    cancelReturnToIntro();
     if (state.started) return;
     state.started = true;
     state.introRevealDone = true;
@@ -938,7 +994,7 @@
       });
   }
 
-  function renderGreetingWords(text) {
+  function renderGreetingWords(text, startDelay) {
     els.greetingText.innerHTML = '';
     els.introStage.classList.remove('is-revealed');
     clearTimeout(state.introRevealTimer);
@@ -947,10 +1003,12 @@
     state.introBoosted = false;
     state.introStartTime = performance.now();
     var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    var baseDelay = typeof startDelay === 'number' ? startDelay : 0.65;
     var clean = String(text || '').trim();
     if (!clean) {
-      state.introBtnDelayMs = 680;
-      els.btnHeroPlay.style.setProperty('--btn-delay', '0.68s');
+      var emptyDelaySec = typeof startDelay === 'number' ? startDelay : 0.68;
+      state.introBtnDelayMs = Math.round(emptyDelaySec * 1000);
+      els.btnHeroPlay.style.setProperty('--btn-delay', emptyDelaySec.toFixed(2) + 's');
       if (reducedMotion) {
         state.introRevealDone = true;
         els.introStage.classList.add('is-revealed');
@@ -959,7 +1017,7 @@
           state.introRevealDone = true;
           state.introRevealTimer = null;
           els.introStage.classList.add('is-revealed');
-        }, 680);
+        }, state.introBtnDelayMs);
       }
       return;
     }
@@ -969,7 +1027,6 @@
       totalChars += Math.max(1, words[c].length) + 1;
     }
     var totalDur = Math.min(3.2, Math.max(0.85, totalChars * 0.026));
-    var baseDelay = 0.65;
     var acc = 0;
     var frag = document.createDocumentFragment();
     for (var i = 0; i < words.length; i++) {
@@ -1264,6 +1321,9 @@
     stopSyncLoop();
     stopHeaderCycle();
     releaseWakeLock();
+    if (!els.audio.loop) {
+      returnToIntroView();
+    }
   });
 
   els.audio.addEventListener('error', function () {

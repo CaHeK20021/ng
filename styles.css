@@ -619,6 +619,11 @@ body {
   animation: controlsAppear 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+.player-controls.is-leaving {
+  pointer-events: none;
+  animation: controlsDisappear 0.38s ease forwards;
+}
+
 @keyframes controlsAppear {
   from {
     opacity: 0;
@@ -627,6 +632,17 @@ body {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes controlsDisappear {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(16px);
   }
 }
 
