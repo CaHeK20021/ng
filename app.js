@@ -55,7 +55,7 @@
     themeColors: ['#ff6b9d', '#9b6bff', '#4cc9f0'],
     activeIndex: -1,
     previewNextIdx: -1,
-    userScrollUntil: 0,
+    browseIdx: -1,
     syncRafId: null,
     wakeLock: null
   };
@@ -294,18 +294,14 @@
   }
 
   function onLyricClick(e) {
+    // Only allow browsing lyrics while paused; never move audio playback position
+    if (!els.audio.paused || !state.started || !state.isTimedLyrics) return;
     var idx = parseInt(e.currentTarget.dataset.index, 10);
-    if (isNaN(idx) || !state.lyrics[idx]) return;
-    var targetTime = state.lyrics[idx].t;
-    if (typeof targetTime !== 'number') return;
+    if (isNaN(idx) || !state.lyrics[idx] || state.lyrics[idx].text === '') return;
 
-    els.audio.currentTime = Math.max(0, targetTime + 0.01);
-    state.userScrollUntil = 0;
-    els.lyricsScroll.classList.remove('is-browsing');
-    updateLyricsPosition(els.audio.currentTime, true);
-    if (els.audio.paused) {
-      startPlayback();
-    }
+    state.browseIdx = idx;
+    applyBrowseWindow(idx);
+    scrollToLyric(idx, false);
   }
 
   function findActiveLyricIndex(time) {
@@ -373,9 +369,69 @@
 
     for (var i = 0; i < state.lyricNodes.length; i++) {
       var n = state.lyricNodes[i];
+      n.classList.remove('is-browse-focus');
       n.classList.toggle('is-active', !isCurrentEmpty && i === idx);
       n.classList.toggle('is-prev', i === prevIdx);
       n.classList.toggle('is-next', i === nextIdx);
+    }
+  }
+
+  function applyBrowseWindow(idx) {
+    var prevIdx = findNeighborTextIndex(idx, -1);
+    var nextIdx = findNeighborTextIndex(idx, 1);
+    for (var i = 0; i < state.lyricNodes.length; i++) {
+      var n = state.lyricNodes[i];
+      n.classList.remove('is-active');
+      n.classList.toggle('is-browse-focus', i === idx);
+      n.classList.toggle('is-prev', i === prevIdx);
+      n.classList.toggle('is-next', i === nextIdx);
+    }
+  }
+
+  function stepPausedBrowse(dir) {
+    if (!state.started || !state.isTimedLyrics || !els.audio.paused || state.lyrics.length === 0) {
+      return;
+    }
+    var base = state.browseIdx;
+    if (base === -1) {
+      if (state.activeIndex >= 0 && state.lyrics[state.activeIndex].text !== '') {
+        base = state.activeIndex;
+      } else {
+        var nearNext = findNeighborTextIndex(state.activeIndex, 1);
+        var nearPrev = findNeighborTextIndex(state.activeIndex, -1);
+        base = nearNext >= 0 ? nearNext : nearPrev;
+        if (base >= 0) {
+          state.browseIdx = base;
+          applyBrowseWindow(base);
+          scrollToLyric(base, false);
+          return;
+        }
+      }
+    }
+    if (base === -1) return;
+    var target = findNeighborTextIndex(base, dir);
+    if (target === -1) return;
+    state.browseIdx = target;
+    applyBrowseWindow(target);
+    scrollToLyric(target, false);
+  }
+
+  function exitPausedBrowse(time) {
+    if (state.browseIdx === -1) return;
+    state.browseIdx = -1;
+    var t = typeof time === 'number' ? time : els.audio.currentTime;
+    var idx = findActiveLyricIndex(t);
+    state.activeIndex = idx;
+    applyVisibleWindow(idx, t);
+    var isCurrentEmpty = idx >= 0 && state.lyrics[idx] && state.lyrics[idx].text === '';
+    var scrollIdx = idx >= 0 && !isCurrentEmpty
+      ? idx
+      : findNeighborTextIndex(idx, 1);
+    if (scrollIdx >= 0) {
+      scrollToLyric(scrollIdx, false);
+    }
+    if (idx >= 0 && !isCurrentEmpty) {
+      updateActiveLineFill(idx, t);
     }
   }
 
@@ -422,14 +478,14 @@
       var scrollIdx = idx >= 0 && !isCurrentEmpty
         ? idx
         : findNeighborTextIndex(idx, 1);
-      if (scrollIdx >= 0 && (forceScroll || Date.now() >= state.userScrollUntil)) {
+      if (scrollIdx >= 0) {
         scrollToLyric(scrollIdx, false);
       }
     } else if (idx === -1 || isCurrentEmpty) {
       var upcoming = computeUpcomingIdx(idx, time);
       if (upcoming !== state.previewNextIdx) {
         applyVisibleWindow(idx, time);
-        if (upcoming >= 0 && Date.now() >= state.userScrollUntil) {
+        if (upcoming >= 0) {
           scrollToLyric(upcoming, false);
         }
       }
@@ -547,6 +603,7 @@
     // Synchronous Web Audio connect/resume inside click gesture for iOS Safari
     visualizer.connectAudio(els.audio);
     enterPlayingView();
+    exitPausedBrowse(els.audio.currentTime);
     setPlayIcon('buffer');
 
     var playPromise = els.audio.play();
@@ -584,6 +641,7 @@
     if (!isFinite(dur) || dur <= 0) return;
     var next = Math.min(dur, Math.max(0, els.audio.currentTime + delta));
     els.audio.currentTime = next;
+    exitPausedBrowse(next);
     updateSeekUI(next, dur);
     updateLyricsPosition(next, true);
   }
@@ -728,23 +786,57 @@
     var val = parseFloat(els.seekSlider.value) || 0;
     els.audio.currentTime = val;
     state.isSeeking = false;
-    state.userScrollUntil = 0;
+    exitPausedBrowse(val);
     updateLyricsPosition(val, true);
   });
 
-  // Pause auto-scroll briefly and reveal surrounding lines when user manually scrolls
-  var browseTimer = null;
-  function markManualScroll() {
-    state.userScrollUntil = Date.now() + 3500;
-    els.lyricsScroll.classList.add('is-browsing');
-    clearTimeout(browseTimer);
-    browseTimer = setTimeout(function () {
-      els.lyricsScroll.classList.remove('is-browsing');
-    }, 3500);
-  }
-  els.lyricsScroll.addEventListener('touchstart', markManualScroll, { passive: true });
-  els.lyricsScroll.addEventListener('wheel', markManualScroll, { passive: true });
-  els.lyricsScroll.addEventListener('pointerdown', markManualScroll, { passive: true });
+  // Paused-only 3-line lyrics browsing (wheel + touch swipe), never moves track time
+  var wheelAccum = 0;
+  var wheelResetTimer = null;
+  els.lyricsScroll.addEventListener('wheel', function (e) {
+    if (!els.audio.paused || !state.started || !state.isTimedLyrics) return;
+    e.preventDefault();
+    wheelAccum += e.deltaY;
+    clearTimeout(wheelResetTimer);
+    wheelResetTimer = setTimeout(function () { wheelAccum = 0; }, 180);
+    if (wheelAccum >= 45) {
+      wheelAccum = 0;
+      stepPausedBrowse(1);
+    } else if (wheelAccum <= -45) {
+      wheelAccum = 0;
+      stepPausedBrowse(-1);
+    }
+  }, { passive: false });
+
+  var touchLastY = null;
+  els.lyricsScroll.addEventListener('touchstart', function (e) {
+    if (!els.audio.paused || !state.started || !state.isTimedLyrics) {
+      touchLastY = null;
+      return;
+    }
+    if (e.touches && e.touches.length === 1) {
+      touchLastY = e.touches[0].clientY;
+    }
+  }, { passive: true });
+
+  els.lyricsScroll.addEventListener('touchmove', function (e) {
+    if (touchLastY === null || !els.audio.paused || !state.started || !state.isTimedLyrics) return;
+    if (!e.touches || e.touches.length !== 1) return;
+    e.preventDefault();
+    var currY = e.touches[0].clientY;
+    var diff = touchLastY - currY; // swipe up -> next line (+1)
+    if (diff >= 34) {
+      touchLastY = currY;
+      stepPausedBrowse(1);
+    } else if (diff <= -34) {
+      touchLastY = currY;
+      stepPausedBrowse(-1);
+    }
+  }, { passive: false });
+
+  els.lyricsScroll.addEventListener('touchend', function () {
+    touchLastY = null;
+  }, { passive: true });
 
   // Audio lifecycle events
   els.audio.addEventListener('loadedmetadata', function () {

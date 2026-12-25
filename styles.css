@@ -225,11 +225,7 @@ body {
 
 .lyrics-scroll {
   flex: 1;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
+  overflow: hidden;
   padding: 36vh 6px;
   mask-image: linear-gradient(
     to bottom,
@@ -287,11 +283,6 @@ body {
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
-.lyrics-scroll.is-browsing .lyric-line:not(.is-instrumental) {
-  opacity: 0.26;
-  pointer-events: auto;
-}
-
 .lyric-line.is-prev {
   opacity: 0.28;
   pointer-events: auto;
@@ -310,6 +301,13 @@ body {
   transform: scale(1.03);
   color: rgba(245, 247, 255, 0.36);
   text-shadow: none;
+}
+
+.lyric-line.is-browse-focus {
+  opacity: 1 !important;
+  pointer-events: auto;
+  transform: scale(1.03);
+  color: var(--text);
 }
 
 .lyric-word {
