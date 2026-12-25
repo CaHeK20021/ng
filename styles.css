@@ -263,6 +263,14 @@ body {
   transition: none !important;
 }
 
+.lyrics-list.is-seeking {
+  transition: transform 0.08s linear;
+}
+
+.lyrics-list.is-seeking .lyric-line {
+  transition: opacity 0.06s linear, transform 0.06s linear;
+}
+
 /* Zero filter:blur() on lyrics — only GPU-cheap opacity + transform.
    By default only 3 lines are visible: 1 previous + active + 1 next. */
 .lyric-line {

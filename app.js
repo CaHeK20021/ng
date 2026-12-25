@@ -343,14 +343,15 @@
   function scrollToLyric(idx, instant) {
     var node = state.lyricNodes[idx];
     if (!node) return;
+    var jump = state.lastScrolledIdx >= 0 ? Math.abs(idx - state.lastScrolledIdx) : 0;
     state.lastScrolledIdx = idx;
     var container = els.lyricsScroll;
     var y = container.clientHeight * 0.42 - (node.offsetTop + node.offsetHeight * 0.5);
 
-    if (instant) {
+    // Jump immediately on initial layout or large seeks (>3 lines) so visible lines never lag off-screen
+    if (instant || (state.isSeeking && jump > 2) || jump > 5) {
       els.lyricsList.classList.add('no-transition');
       els.lyricsList.style.transform = 'translate3d(0, ' + Math.round(y) + 'px, 0)';
-      // Force layout flush so subsequent transitions animate smoothly from this position
       void els.lyricsList.offsetHeight;
       els.lyricsList.classList.remove('no-transition');
     } else {
@@ -795,9 +796,10 @@
     loadTrack();
   });
 
-  // Seek slider (live-scrolls lyrics smoothly while dragging)
+  // Seek slider (live-scrolls lyrics smoothly while dragging without hiding lines on fast scrubs)
   els.seekSlider.addEventListener('input', function () {
     state.isSeeking = true;
+    els.lyricsList.classList.add('is-seeking');
     var val = parseFloat(els.seekSlider.value) || 0;
     var dur = els.audio.duration || 0;
     els.timeCurrent.textContent = formatTime(val);
@@ -808,13 +810,19 @@
     updateLyricsPosition(val, false);
   });
 
-  els.seekSlider.addEventListener('change', function () {
+  function finishSeek() {
+    if (!state.isSeeking) return;
     var val = parseFloat(els.seekSlider.value) || 0;
     els.audio.currentTime = val;
     state.isSeeking = false;
+    els.lyricsList.classList.remove('is-seeking');
     exitPausedBrowse(val);
     updateLyricsPosition(val, true);
-  });
+  }
+
+  els.seekSlider.addEventListener('change', finishSeek);
+  els.seekSlider.addEventListener('pointerup', finishSeek);
+  els.seekSlider.addEventListener('touchend', finishSeek);
 
   // Paused-only 3-line lyrics browsing (wheel + touch swipe), never moves track time
   var wheelAccum = 0;
