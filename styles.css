@@ -159,11 +159,11 @@ body {
   justify-content: center;
   gap: 24px;
   text-align: center;
-  padding: 12px 8px 56px;
+  padding: 12px 8px clamp(36px, 9vh, 80px);
 }
 
 .greeting-text {
-  margin: 0;
+  margin: auto 0;
   max-width: 480px;
   font-size: clamp(19px, 5vw, 24px);
   font-weight: 700;
@@ -226,6 +226,7 @@ body {
   position: relative;
   width: 78px;
   height: 78px;
+  flex-shrink: 0;
   border: none;
   padding: 0;
   border-radius: 50%;

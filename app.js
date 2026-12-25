@@ -67,6 +67,9 @@
     headerTimer: null,
     headerFadeTimer: null,
     introRevealDone: false,
+    introBoosted: false,
+    introStartTime: 0,
+    introBtnDelayMs: 0,
     introRevealTimer: null,
     syncRafId: null,
     wakeLock: null
@@ -864,9 +867,12 @@
     clearTimeout(state.introRevealTimer);
     state.introRevealTimer = null;
     state.introRevealDone = false;
+    state.introBoosted = false;
+    state.introStartTime = performance.now();
     var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var clean = String(text || '').trim();
     if (!clean) {
+      state.introBtnDelayMs = 680;
       els.btnHeroPlay.style.setProperty('--btn-delay', '0.68s');
       if (reducedMotion) {
         state.introRevealDone = true;
@@ -912,6 +918,7 @@
     }
     els.greetingText.appendChild(frag);
     var btnDelay = baseDelay + totalDur + 0.08;
+    state.introBtnDelayMs = Math.round(btnDelay * 1000);
     els.btnHeroPlay.style.setProperty('--btn-delay', btnDelay.toFixed(2) + 's');
     if (reducedMotion) {
       state.introRevealDone = true;
@@ -921,21 +928,52 @@
         state.introRevealDone = true;
         state.introRevealTimer = null;
         els.introStage.classList.add('is-revealed');
-      }, Math.round(btnDelay * 1000));
+      }, state.introBtnDelayMs);
     }
   }
 
   function skipIntroReveal() {
-    if (state.started || state.introRevealDone) return;
-    state.introRevealDone = true;
+    if (state.started || state.introRevealDone || state.introBoosted) return;
+    state.introBoosted = true;
     clearTimeout(state.introRevealTimer);
     state.introRevealTimer = null;
-    els.introStage.classList.add('is-revealed');
-    // Restart Play button cleanly from 0.05s while it is still invisible so it appears right after skipping
+
+    var SPEEDUP = 4.5;
+    var words = els.greetingText.querySelectorAll('.greet-word');
+    var boosted = false;
+    if (words.length > 0 && typeof words[0].getAnimations === 'function') {
+      for (var i = 0; i < words.length; i++) {
+        var anims = words[i].getAnimations();
+        for (var j = 0; j < anims.length; j++) {
+          anims[j].playbackRate = SPEEDUP;
+          boosted = true;
+        }
+      }
+    }
+
+    if (!boosted) {
+      // Fallback for browsers without Web Animations API
+      state.introRevealDone = true;
+      els.introStage.classList.add('is-revealed');
+      els.btnHeroPlay.classList.add('is-reset');
+      void els.btnHeroPlay.offsetWidth;
+      els.btnHeroPlay.style.setProperty('--btn-delay', '0.05s');
+      els.btnHeroPlay.classList.remove('is-reset');
+      return;
+    }
+
+    var elapsed = performance.now() - state.introStartTime;
+    var remMs = Math.max(50, Math.round((state.introBtnDelayMs - elapsed) / SPEEDUP));
     els.btnHeroPlay.classList.add('is-reset');
     void els.btnHeroPlay.offsetWidth;
-    els.btnHeroPlay.style.setProperty('--btn-delay', '0.05s');
+    els.btnHeroPlay.style.setProperty('--btn-delay', (remMs / 1000).toFixed(2) + 's');
     els.btnHeroPlay.classList.remove('is-reset');
+
+    state.introRevealTimer = setTimeout(function () {
+      state.introRevealDone = true;
+      state.introRevealTimer = null;
+      els.introStage.classList.add('is-revealed');
+    }, remMs);
   }
 
   function initTrack(track) {
