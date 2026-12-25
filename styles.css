@@ -176,6 +176,26 @@ body {
   display: none;
 }
 
+.intro-stage:not(.is-revealed) .greeting-text {
+  cursor: pointer;
+}
+
+.intro-stage:not(.is-revealed) .play-hero {
+  pointer-events: none;
+}
+
+.intro-stage.is-revealed .greet-word {
+  animation: none;
+  opacity: 1;
+  -webkit-clip-path: none;
+  clip-path: none;
+}
+
+.play-hero.is-reset,
+.play-hero.is-reset * {
+  animation: none !important;
+}
+
 .greet-word {
   display: inline-block;
   background: linear-gradient(90deg, var(--wc1, var(--c1)), var(--wc2, var(--c3)));
@@ -844,6 +864,9 @@ body {
     transform: none;
     -webkit-clip-path: none;
     clip-path: none;
+  }
+  .intro-stage:not(.is-revealed) .play-hero {
+    pointer-events: auto;
   }
   .play-hero-disc,
   .play-hero-inner {

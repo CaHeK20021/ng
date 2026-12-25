@@ -66,6 +66,8 @@
     headerLastText: '',
     headerTimer: null,
     headerFadeTimer: null,
+    introRevealDone: false,
+    introRevealTimer: null,
     syncRafId: null,
     wakeLock: null
   };
@@ -733,6 +735,9 @@
   function enterPlayingView() {
     if (state.started) return;
     state.started = true;
+    state.introRevealDone = true;
+    clearTimeout(state.introRevealTimer);
+    state.introRevealTimer = null;
     els.introStage.classList.add('hidden');
     els.lyricsStage.classList.remove('hidden');
     els.playerControls.classList.remove('hidden');
@@ -855,9 +860,24 @@
 
   function renderGreetingWords(text) {
     els.greetingText.innerHTML = '';
+    els.introStage.classList.remove('is-revealed');
+    clearTimeout(state.introRevealTimer);
+    state.introRevealTimer = null;
+    state.introRevealDone = false;
+    var reducedMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var clean = String(text || '').trim();
     if (!clean) {
       els.btnHeroPlay.style.setProperty('--btn-delay', '0.68s');
+      if (reducedMotion) {
+        state.introRevealDone = true;
+        els.introStage.classList.add('is-revealed');
+      } else {
+        state.introRevealTimer = setTimeout(function () {
+          state.introRevealDone = true;
+          state.introRevealTimer = null;
+          els.introStage.classList.add('is-revealed');
+        }, 680);
+      }
       return;
     }
     var words = clean.split(/\s+/).filter(Boolean);
@@ -893,6 +913,29 @@
     els.greetingText.appendChild(frag);
     var btnDelay = baseDelay + totalDur + 0.08;
     els.btnHeroPlay.style.setProperty('--btn-delay', btnDelay.toFixed(2) + 's');
+    if (reducedMotion) {
+      state.introRevealDone = true;
+      els.introStage.classList.add('is-revealed');
+    } else {
+      state.introRevealTimer = setTimeout(function () {
+        state.introRevealDone = true;
+        state.introRevealTimer = null;
+        els.introStage.classList.add('is-revealed');
+      }, Math.round(btnDelay * 1000));
+    }
+  }
+
+  function skipIntroReveal() {
+    if (state.started || state.introRevealDone) return;
+    state.introRevealDone = true;
+    clearTimeout(state.introRevealTimer);
+    state.introRevealTimer = null;
+    els.introStage.classList.add('is-revealed');
+    // Restart Play button cleanly from 0.05s while it is still invisible so it appears right after skipping
+    els.btnHeroPlay.classList.add('is-reset');
+    void els.btnHeroPlay.offsetWidth;
+    els.btnHeroPlay.style.setProperty('--btn-delay', '0.05s');
+    els.btnHeroPlay.classList.remove('is-reset');
   }
 
   function initTrack(track) {
@@ -951,6 +994,7 @@
 
   // Controls events
   els.btnHeroPlay.addEventListener('click', function () {
+    if (!state.introRevealDone) return;
     startPlayback();
   });
 
@@ -983,6 +1027,11 @@
   });
 
   els.recipientName.addEventListener('click', advanceHeaderOnTap);
+
+  els.introStage.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('#btn-hero-play')) return;
+    skipIntroReveal();
+  });
 
   // Seek slider (live-scrolls lyrics smoothly while dragging without hiding lines on fast scrubs)
   els.seekSlider.addEventListener('input', function () {
