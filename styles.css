@@ -187,9 +187,13 @@ body {
 }
 
 .play-hero-core {
+  position: relative;
   width: 84px;
   height: 84px;
   border-radius: 50%;
+  overflow: hidden;
+  isolation: isolate;
+  transform: translateZ(0);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -198,15 +202,68 @@ body {
   transition: background-color 0.14s ease;
 }
 
-.play-hero:hover .play-hero-core {
-  background: rgba(255, 255, 255, 0.13);
+/* Flowing gradient revealed 0.1s after page load strictly inside the button circle */
+.play-hero-core::before {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  z-index: 0;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    var(--c1),
+    var(--c2),
+    var(--c3),
+    var(--c2),
+    var(--c1)
+  );
+  opacity: 0;
+  animation:
+    playGradReveal 0.75s ease 0.1s forwards,
+    playGradSpin 5.5s linear 0.1s infinite;
 }
 
-.play-hero:active .play-hero-core {
-  background: rgba(255, 255, 255, 0.18);
+/* Subtle dark tint keeps the gradient deep and the white Play icon crisp */
+.play-hero-core::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 50%;
+  background: rgba(8, 10, 18, 0.24);
+  transition: background-color 0.16s ease;
+}
+
+.play-hero:hover .play-hero-core::after {
+  background: rgba(8, 10, 18, 0.12);
+}
+
+.play-hero:active .play-hero-core::after {
+  background: rgba(8, 10, 18, 0.34);
+}
+
+@keyframes playGradReveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.82;
+  }
+}
+
+@keyframes playGradSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .play-hero-icon {
+  position: relative;
+  z-index: 2;
   display: block;
   transform: translateX(0.5px);
 }
@@ -624,5 +681,9 @@ body {
   .play-hero,
   .ctrl-btn {
     transition: none;
+  }
+  .play-hero-core::before {
+    animation: none;
+    opacity: 0.72;
   }
 }
