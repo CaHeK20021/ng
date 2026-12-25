@@ -204,8 +204,8 @@ body {
 
 .play-hero {
   position: relative;
-  width: 84px;
-  height: 84px;
+  width: 78px;
+  height: 78px;
   border: none;
   padding: 0;
   border-radius: 50%;
@@ -239,10 +239,10 @@ body {
   transform: scale(0.93);
 }
 
-/* Fixed non-scaling 92px mask wrapper keeps the Play cutout full-size (38px) from frame 1 while the disc grows behind it */
+/* Fixed non-scaling 78px mask wrapper keeps the Play cutout full-size (38px) from frame 1 while the disc grows behind it */
 .play-hero-mask {
   position: absolute;
-  inset: -4px;
+  inset: 0;
   z-index: 0;
   pointer-events: none;
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='384' viewBox='-24 -24 72 72' shape-rendering='geometricPrecision'%3E%3Cpath fill-rule='evenodd' fill='%23000' d='M-24 -24H48V48H-24Z M7.5 5.86c0-1.15 1.24-1.87 2.24-1.29l10.6 6.14c.99.57.99 2.01 0 2.58l-10.6 6.14c-1 .58-2.24-.14-2.24-1.29V5.86z'/%3E%3C/svg%3E");
@@ -256,7 +256,7 @@ body {
   animation: playCutoutBeat 1.7s ease-in-out calc(var(--btn-delay, 0.45s) + 1.35s) infinite;
 }
 
-/* 92px expanding disc grows outward from the edges of the full-size Play cutout */
+/* 78px expanding disc grows outward from the edges of the full-size Play cutout */
 .play-hero-disc {
   position: absolute;
   inset: 0;
@@ -265,7 +265,7 @@ body {
   isolation: isolate;
   pointer-events: none;
   opacity: 0;
-  transform: scale(0.32);
+  transform: scale(0.38);
   animation: playCenterExpand 1.35s ease-in-out var(--btn-delay, 0.45s) forwards;
 }
 
@@ -351,7 +351,7 @@ body {
 @keyframes playCenterExpand {
   0% {
     opacity: 0;
-    transform: scale(0.32);
+    transform: scale(0.38);
   }
   35% {
     opacity: 0.92;
