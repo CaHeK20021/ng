@@ -54,6 +54,8 @@
     this.width = 360;
     this.height = 640;
     this.colors = ['#ff6b9d', '#9b6bff', '#4cc9f0'];
+    this.anchorEl = null;
+    this.baseRatio = 0.72;
 
     this.audioCtx = null;
     this.analyser = null;
@@ -125,6 +127,26 @@
     }
   };
 
+  WaveVisualizer.prototype.setAnchor = function (el) {
+    this.anchorEl = el || null;
+    this.updateAnchor();
+  };
+
+  WaveVisualizer.prototype.updateAnchor = function () {
+    var vh = window.innerHeight || 640;
+    if (this.anchorEl && !this.anchorEl.classList.contains('hidden')) {
+      var rect = this.anchorEl.getBoundingClientRect();
+      if (rect && rect.height > 0 && rect.top > 120) {
+        // Leave clean breathing room above the bottom player panel so neither bars nor reflection overlap it
+        var gapPx = Math.max(26, Math.round(vh * 0.048));
+        var safeTop = Math.max(vh * 0.56, rect.top - gapPx);
+        this.baseRatio = safeTop / vh;
+        return;
+      }
+    }
+    this.baseRatio = 0.74;
+  };
+
   WaveVisualizer.prototype.resize = function () {
     var rectW = window.innerWidth || 360;
     var rectH = window.innerHeight || 640;
@@ -134,6 +156,7 @@
 
     this.canvas.width = this.width;
     this.canvas.height = this.height;
+    this.updateAnchor();
 
     // Responsive bar count: clean chunky bars on phones, wider spectrum on desktop
     var nextBars = rectW < 440 ? 32 : rectW < 760 ? 40 : 48;
@@ -315,10 +338,11 @@
     var barW = Math.max(2, slotW - gap);
     var radius = Math.min(4, barW * 0.45);
 
-    // Baseline sits nicely above bottom player controls; reflection extends below it
-    var baseY = Math.round(h * 0.80);
-    var maxBarH = Math.round(h * (this.reducedMotion ? 0.16 : 0.28));
+    // Baseline dynamically anchored above bottom controls; reflection fits cleanly in the gap below it
+    var baseY = Math.round(h * this.baseRatio);
+    var maxBarH = Math.round(h * (this.reducedMotion ? 0.14 : 0.22));
     var minBarH = 3;
+    var maxRefH = Math.max(6, Math.round(h * 0.036));
 
     // Main frequency bars
     ctx.fillStyle = this.barGrad;
@@ -328,11 +352,11 @@
       fillRoundedRect(ctx, x, baseY - barH, barW, barH, radius);
     }
 
-    // Subtle mirror reflection below baseline
+    // Subtle mirror reflection capped so it never touches the bottom controls
     ctx.fillStyle = this.reflectGrad;
     for (var j = 0; j < count; j++) {
       var rx = sidePad + j * slotW + gap * 0.5;
-      var refH = Math.max(2, (minBarH + this.levels[j] * (maxBarH - minBarH)) * 0.28);
+      var refH = Math.min(maxRefH, Math.max(2, (minBarH + this.levels[j] * (maxBarH - minBarH)) * 0.22));
       fillRoundedRect(ctx, rx, baseY + 3, barW, refH, radius);
     }
   };

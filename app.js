@@ -10,8 +10,6 @@
     btnRetry: document.getElementById('btn-retry'),
 
     recipientName: document.getElementById('recipient-name'),
-    trackTitle: document.getElementById('track-title'),
-    trackArtist: document.getElementById('track-artist'),
     greetingText: document.getElementById('greeting-text'),
     noLyricsGreeting: document.getElementById('no-lyrics-greeting'),
 
@@ -43,6 +41,7 @@
   };
 
   var visualizer = new window.WaveVisualizer(els.canvas);
+  visualizer.setAnchor(els.playerControls);
 
   var state = {
     track: null,
@@ -346,7 +345,7 @@
     var jump = state.lastScrolledIdx >= 0 ? Math.abs(idx - state.lastScrolledIdx) : 0;
     state.lastScrolledIdx = idx;
     var container = els.lyricsScroll;
-    var y = container.clientHeight * 0.42 - (node.offsetTop + node.offsetHeight * 0.5);
+    var y = container.clientHeight * 0.36 - (node.offsetTop + node.offsetHeight * 0.5);
 
     // Jump immediately on initial layout or large seeks (>3 lines) so visible lines never lag off-screen
     if (instant || (state.isSeeking && jump > 2) || jump > 5) {
@@ -616,6 +615,7 @@
     els.introStage.classList.add('hidden');
     els.lyricsStage.classList.remove('hidden');
     els.playerControls.classList.remove('hidden');
+    visualizer.updateAnchor();
     if (state.isTimedLyrics && state.lyrics.length > 0) {
       applyVisibleWindow(-1, els.audio.currentTime || 0);
       var firstText = findNeighborTextIndex(-1, 1);
@@ -732,11 +732,8 @@
 
     var recipient = track.recipient ? 'Песня для ' + track.recipient : 'Песня для тебя';
     els.recipientName.textContent = recipient;
-    els.trackTitle.textContent = track.title || 'Песня для тебя';
-    els.trackArtist.textContent = track.artist || '';
-    els.trackArtist.classList.toggle('hidden', !track.artist);
     els.greetingText.textContent = track.greeting || '';
-    document.title = (track.title ? track.title + ' — ' : '') + recipient;
+    document.title = recipient;
 
     var parsedLyrics = normalizeLyrics(track);
     state.isTimedLyrics = parsedLyrics.timed;
