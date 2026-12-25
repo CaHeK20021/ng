@@ -56,6 +56,7 @@
     activeIndex: -1,
     previewNextIdx: -1,
     browseIdx: -1,
+    lastScrolledIdx: -1,
     syncRafId: null,
     wakeLock: null
   };
@@ -246,8 +247,17 @@
         el.setAttribute('aria-hidden', 'true');
         el.tabIndex = -1;
       } else if (state.isTimedLyrics) {
-        // Split line into word spans for smooth left-to-right gradient fill (works cleanly across line wraps)
-        var tokens = item.text.split(/\s+/).filter(Boolean);
+        // Split line into word spans; glue standalone dashes (—/–/-) to previous word with NBSP so they never orphan
+        var rawTokens = item.text.split(/\s+/).filter(Boolean);
+        var tokens = [];
+        for (var rt = 0; rt < rawTokens.length; rt++) {
+          var tk = rawTokens[rt];
+          if ((tk === '—' || tk === '–' || tk === '-') && tokens.length > 0) {
+            tokens[tokens.length - 1] += '\u00A0' + tk;
+          } else {
+            tokens.push(tk);
+          }
+        }
         var totalWeight = 0;
         for (var tw = 0; tw < tokens.length; tw++) {
           totalWeight += Math.max(1, tokens[tw].length) + 0.5;
@@ -333,14 +343,26 @@
   function scrollToLyric(idx, instant) {
     var node = state.lyricNodes[idx];
     if (!node) return;
+    state.lastScrolledIdx = idx;
     var container = els.lyricsScroll;
-    var targetTop =
-      node.offsetTop - container.clientHeight * 0.42 + node.clientHeight * 0.5;
-    container.scrollTo({
-      top: Math.max(0, targetTop),
-      behavior: instant ? 'auto' : 'smooth'
-    });
+    var y = container.clientHeight * 0.42 - (node.offsetTop + node.offsetHeight * 0.5);
+
+    if (instant) {
+      els.lyricsList.classList.add('no-transition');
+      els.lyricsList.style.transform = 'translate3d(0, ' + Math.round(y) + 'px, 0)';
+      // Force layout flush so subsequent transitions animate smoothly from this position
+      void els.lyricsList.offsetHeight;
+      els.lyricsList.classList.remove('no-transition');
+    } else {
+      els.lyricsList.style.transform = 'translate3d(0, ' + Math.round(y) + 'px, 0)';
+    }
   }
+
+  window.addEventListener('resize', function () {
+    if (state.started && state.lastScrolledIdx >= 0) {
+      scrollToLyric(state.lastScrolledIdx, true);
+    }
+  }, { passive: true });
 
   var UPCOMING_LEAD_SEC = 0.5;
 
