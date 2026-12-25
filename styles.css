@@ -582,6 +582,23 @@ body {
   gap: 12px;
 }
 
+.player-controls.is-revealing {
+  opacity: 0;
+  transform: translateY(18px);
+  animation: controlsAppear 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes controlsAppear {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 .status-banner {
   font-size: 13px;
   text-align: center;
@@ -820,7 +837,8 @@ body {
   }
   .player-header,
   .greet-word,
-  .play-hero {
+  .play-hero,
+  .player-controls.is-revealing {
     animation: none;
     opacity: 1;
     transform: none;

@@ -736,7 +736,13 @@
     els.introStage.classList.add('hidden');
     els.lyricsStage.classList.remove('hidden');
     els.playerControls.classList.remove('hidden');
+    // Measure resting position BEFORE slide-in transform starts so the equalizer anchor stays exact
     visualizer.updateAnchor();
+    els.playerControls.classList.add('is-revealing');
+    els.playerControls.addEventListener('animationend', function onRevealEnd() {
+      els.playerControls.classList.remove('is-revealing');
+      visualizer.updateAnchor();
+    }, { once: true });
     if (state.isTimedLyrics && state.lyrics.length > 0) {
       applyVisibleWindow(-1, els.audio.currentTime || 0);
       var firstText = findNeighborTextIndex(-1, 1);
