@@ -34,7 +34,10 @@ body {
 /* Static radial gradient background: painted once, zero per-frame GPU load */
 .bg-glow {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 0;
   pointer-events: none;
   background:
@@ -56,7 +59,10 @@ body {
 
 .wave-canvas {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   z-index: 1;
@@ -80,6 +86,7 @@ body {
   flex-direction: column;
   -webkit-user-select: none;
   user-select: none;
+  padding: 16px 18px 18px;
   padding:
     max(16px, env(safe-area-inset-top))
     max(18px, env(safe-area-inset-right))
@@ -111,13 +118,17 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 12px;
 }
 
-/* Header */
+/* Header: fixed reserved height so 1/2/3-line rotating phrases never shift the lyrics stage on phones */
 .player-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
-  padding-top: 10px;
+  height: 76px;
+  padding: 6px 4px 0;
+  margin-bottom: 6px;
   flex-shrink: 0;
   opacity: 0;
   animation: introFade 0.3s ease 0.3s forwards;
@@ -125,7 +136,9 @@ body {
 
 .track-title {
   margin: 0;
-  font-size: clamp(22px, 5.5vw, 30px);
+  width: 100%;
+  font-size: 22px;
+  font-size: clamp(19px, 5vw, 28px);
   font-weight: 700;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -157,14 +170,16 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 24px;
   text-align: center;
+  padding: 12px 8px 56px;
   padding: 12px 8px clamp(36px, 9vh, 80px);
 }
 
 .greeting-text {
   margin: auto 0;
+  padding-bottom: 24px;
   max-width: 480px;
+  font-size: 21px;
   font-size: clamp(19px, 5vw, 24px);
   font-weight: 700;
   line-height: 1.35;
@@ -263,7 +278,10 @@ body {
 /* Fixed non-scaling 78px mask wrapper keeps the Play cutout full-size (38px) from frame 1 while the disc grows behind it */
 .play-hero-mask {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 0;
   pointer-events: none;
   -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='384' height='384' viewBox='-24 -24 72 72' shape-rendering='geometricPrecision'%3E%3Cpath fill-rule='evenodd' fill='%23000' d='M-24 -24H48V48H-24Z M7.5 5.86c0-1.15 1.24-1.87 2.24-1.29l10.6 6.14c.99.57.99 2.01 0 2.58l-10.6 6.14c-1 .58-2.24-.14-2.24-1.29V5.86z'/%3E%3C/svg%3E");
@@ -280,7 +298,10 @@ body {
 /* 78px expanding disc grows outward from the edges of the full-size Play cutout */
 .play-hero-disc {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   border-radius: 50%;
   overflow: hidden;
   isolation: isolate;
@@ -292,7 +313,10 @@ body {
 
 .play-hero-rim-grad {
   position: absolute;
-  inset: -45%;
+  top: -45%;
+  right: -45%;
+  bottom: -45%;
+  left: -45%;
   z-index: 0;
   pointer-events: none;
   background: conic-gradient(
@@ -309,7 +333,10 @@ body {
 /* Softly feathered inner circle hides the rim while growing and settles at 65%..100% without a hard dividing line */
 .play-hero-inner {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 1;
   border-radius: 50%;
   overflow: hidden;
@@ -331,7 +358,10 @@ body {
 
 .play-hero-fill {
   position: absolute;
-  inset: -45%;
+  top: -45%;
+  right: -45%;
+  bottom: -45%;
+  left: -45%;
   pointer-events: none;
   background: conic-gradient(
     from 0deg,
@@ -347,7 +377,10 @@ body {
 /* Soft radial veil darkens center for white Play triangle contrast */
 .play-hero-veil {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 1;
   border-radius: 50%;
   pointer-events: none;
@@ -463,7 +496,6 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
   text-align: center;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
@@ -486,11 +518,12 @@ body {
 .lyric-line {
   width: 100%;
   max-width: 620px;
-  margin: 0;
+  margin: 10px 0;
   padding: 4px 8px;
   border: none;
   background: transparent;
   font-family: inherit;
+  font-size: 24px;
   font-size: clamp(20px, 5.4vw, 28px);
   font-weight: 700;
   line-height: 1.32;
@@ -536,11 +569,15 @@ body {
   display: inline-block;
 }
 
-/* Always present on word spans, faded via opacity; soft feathered linear-gradient mask glides smoothly like Apple Music */
+/* Always present on word spans, faded via opacity; explicit top/right/bottom/left for Smart TV Chromium < 87 */
 .lyric-word::after {
   content: attr(data-text);
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  white-space: nowrap;
   pointer-events: none;
   background: linear-gradient(90deg, var(--wc1, var(--c1)), var(--wc2, var(--c3)));
   -webkit-background-clip: text;
@@ -578,6 +615,7 @@ body {
   cursor: default;
   color: var(--text);
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+  font-size: 19px;
   font-size: clamp(17px, 4.4vw, 22px);
   font-weight: 500;
 }
@@ -594,6 +632,7 @@ body {
 .no-lyrics-greeting {
   margin: 0;
   max-width: 420px;
+  font-size: 21px;
   font-size: clamp(18px, 4.8vw, 24px);
   font-weight: 600;
   line-height: 1.45;
@@ -604,13 +643,13 @@ body {
 /* Bottom controls (solid translucent surface, NO backdrop-filter over canvas) */
 .player-controls {
   flex-shrink: 0;
+  margin-top: 8px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 22px;
   padding: 14px 16px 12px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
 }
 
 .player-controls.is-revealing {
@@ -651,6 +690,7 @@ body {
   text-align: center;
   color: #ffd599;
   padding: 4px 8px;
+  margin-bottom: 10px;
   border-radius: 10px;
   background: rgba(255, 190, 92, 0.12);
 }
@@ -658,7 +698,6 @@ body {
 .seek-row {
   display: flex;
   align-items: center;
-  gap: 10px;
 }
 
 .time-label {
@@ -676,6 +715,7 @@ body {
   position: relative;
   flex: 1;
   height: 28px;
+  margin: 0 10px;
   display: flex;
   align-items: center;
 }
@@ -735,13 +775,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 22px;
-}
-
-@media (max-width: 420px) {
-  .buttons-row {
-    gap: 14px;
-  }
+  margin-top: 12px;
 }
 
 .side-btn {
@@ -784,6 +818,7 @@ body {
 .ctrl-btn {
   width: 46px;
   height: 46px;
+  margin: 0 11px;
   border-radius: 50%;
   border: none;
   background: rgba(255, 255, 255, 0.08);
@@ -792,6 +827,47 @@ body {
   place-items: center;
   cursor: pointer;
   transition: transform 0.14s ease, background-color 0.14s ease;
+}
+
+@media (max-width: 420px) {
+  .ctrl-btn {
+    margin: 0 7px;
+  }
+}
+
+/* Large screens & Smart TVs: readable lyrics from couch while keeping bottom controls sleek */
+@media (min-width: 1024px) {
+  .screen {
+    max-width: 980px;
+  }
+  .player-header {
+    height: 92px;
+  }
+  .track-title {
+    font-size: 34px;
+    font-size: clamp(30px, 2.6vw, 40px);
+  }
+  .greeting-text {
+    max-width: 760px;
+    font-size: 28px;
+    font-size: clamp(24px, 2.2vw, 32px);
+  }
+  .lyric-line {
+    max-width: 940px;
+    margin: 14px 0;
+    font-size: 38px;
+    font-size: clamp(32px, 3vw, 44px);
+  }
+  .lyric-line.is-static {
+    font-size: 26px;
+    font-size: clamp(22px, 2.1vw, 30px);
+  }
+  .player-controls {
+    max-width: 640px;
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+  }
 }
 
 .ctrl-btn:active {
